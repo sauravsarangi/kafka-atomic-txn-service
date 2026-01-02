@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: kafka-atomic-txn-service
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    consumer:
+      group-id: kafka-atomic-txn-group
+      enable-auto-commit: false  # IMPORTANT: we commit offsets manually using ack
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      # If you also consume from downstream_topic in another consumer, set that consumer to read_committed.
+      # For THIS upstream consumer, it’s not required, but harmless:
+      properties:
+        isolation.level: read_committed
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      # These settings support safe retries + idempotence (good practice with transactions)
+      properties:
+        enable.idempotence: true
+        acks: all
+        retries: 10
+        max.in.flight.requests.per.connection: 5
+
+# Demo topics as properties so they’re not hardcoded all over the code
+app:
+  topics:
+    upstream: upstream_topic
+    downstream: downstream_topic
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
